@@ -1,0 +1,10 @@
+Table "dbo"."orders" {
+  "id" int [pk]
+  "status" nvarchar(255) [note: 'Order status']
+  Note: 'Orders placed by customers'
+}
+
+Table "customers" {
+  "id" int [pk]
+  "name" nvarchar(255) [note: 'Customer name']
+}
