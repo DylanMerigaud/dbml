@@ -1,4 +1,5 @@
 import importer from '../../../src/import';
+import Parser from '../../../src/parse/Parser';
 import { scanTestNames, getFileExtension } from '../testHelpers';
 import { ParseFormat } from '../../../types/parse/Parser';
 import { readFileSync } from 'fs';
@@ -56,6 +57,34 @@ describe('@dbml/core - importer optional refs', () => {
       `;
       expect(importer.import(sql, 'mysql')).toContain('Ref:"a"."id" ?<? "b"."a_id"');
     });
+  });
+});
+
+describe('@dbml/core - importer mysql index expression comments', () => {
+  const importAndReparse = (sql: string) => {
+    const dbml = importer.import(sql, 'mysql');
+    expect(() => new Parser().parse(dbml, 'dbmlv2')).not.toThrow();
+    return dbml;
+  };
+
+  test('block comment with backticks', () => {
+    const sql = 'CREATE TABLE t (id INT, INDEX expr ((id /* `id` */ + 1)));';
+    expect(importAndReparse(sql)).toContain('`(id + 1)` [name: "expr"]');
+  });
+
+  test('line comment', () => {
+    const sql = 'CREATE TABLE t (id INT, INDEX expr ((id -- `id`\n + 1)));';
+    expect(importAndReparse(sql)).toContain('`(id + 1)` [name: "expr"]');
+  });
+
+  test('comment between keywords keeps them apart', () => {
+    const sql = 'CREATE TABLE t (id INT, INDEX expr ((CAST(id/* `x` */AS SIGNED))));';
+    expect(importAndReparse(sql)).toContain('`(CAST(id AS SIGNED))` [name: "expr"]');
+  });
+
+  test('comment markers inside a string literal are kept', () => {
+    const sql = "CREATE TABLE t (id INT, s VARCHAR(10), INDEX expr ((CONCAT(s, '/* x */'))));";
+    expect(importAndReparse(sql)).toContain("`(CONCAT(s, '/* x */'))` [name: \"expr\"]");
   });
 });
 

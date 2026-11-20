@@ -2,6 +2,7 @@ import { flatten, flattenDepth, last } from 'lodash-es';
 import { ParseTreeListener, ParseTreeWalker } from 'antlr4';
 import MySQLParserVisitor from '../../parsers/mysql/MySqlParserVisitor';
 import MySqlParser from '../../parsers/mysql/MySqlParser';
+import MySqlLexer from '../../parsers/mysql/MySqlLexer';
 import {
   Endpoint, Enum, Field, Index, Ref, Table,
   TableRecord,
@@ -25,6 +26,28 @@ const ALTER_KIND = {
 
 const INDEX_OPTION_KIND = {
   TYPE: 'type',
+};
+
+// Original text of a rule without its comments: whitespace that holds a comment
+// becomes one space, every other token and whitespace keeps its text.
+const getOriginalTextWithoutComments = (ctx) => {
+  const tokenStream = ctx.parser.getTokenStream();
+  let text = '';
+  let gap = '';
+  let gapHasComment = false;
+  for (let i = ctx.start.tokenIndex; i <= ctx.stop.tokenIndex; i += 1) {
+    const token = tokenStream.get(i);
+    if (token.type === MySqlLexer.COMMENT_INPUT || token.type === MySqlLexer.LINE_COMMENT) {
+      gapHasComment = true;
+    } else if (token.type === MySqlLexer.SPACE) {
+      gap += token.text;
+    } else {
+      text += (gapHasComment ? ' ' : gap) + token.text;
+      gap = '';
+      gapHasComment = false;
+    }
+  }
+  return text;
 };
 
 const getTableNames = (names) => {
@@ -820,7 +843,7 @@ export default class MySQLASTGen extends MySQLParserVisitor {
 
     return {
       type: CONSTRAINT_TYPE.EXPRESSION,
-      value: getOriginalText(ctx.expression()),
+      value: getOriginalTextWithoutComments(ctx.expression()),
       ...sortOrder,
     };
   }
