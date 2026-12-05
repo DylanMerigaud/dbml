@@ -34,6 +34,7 @@ declare class Schema extends Element {
     dbState: DbState;
     constructor({ name, alias, note, tables, refs, enums, tableGroups, token, database }: RawSchema);
     generateId(): void;
+    processElements({ tables, refs, deps, enums, tableGroups }: Partial<RawSchema>): void;
     processTables(rawTables: any): void;
     pushTable(table: any): void;
     checkTable(table: any): void;

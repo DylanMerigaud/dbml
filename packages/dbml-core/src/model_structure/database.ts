@@ -201,8 +201,14 @@ class Database extends Element {
   }
 
   private processSchemas (rawSchemas: any[]): void {
-    rawSchemas.forEach((schema) => {
-      this.pushSchema(new Schema({ ...schema, database: this }));
+    rawSchemas.forEach(({
+      tables, enums, refs, deps, tableGroups, ...rawSchema
+    }) => {
+      const schema = new Schema({ ...rawSchema, database: this });
+      this.pushSchema(schema);
+      schema.processElements({
+        tables, enums, refs, deps, tableGroups,
+      });
     });
   }
 

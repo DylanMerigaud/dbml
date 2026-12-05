@@ -43,6 +43,14 @@ class Schema extends Element {
     this.dbState = this.database.dbState;
     this.generateId();
 
+    this.processElements({
+      enums, tables, refs, deps, tableGroups,
+    });
+  }
+
+  processElements ({
+    tables = [], refs = [], deps = [], enums = [], tableGroups = [],
+  }: Partial<RawSchema>): void {
     this.processEnums(enums);
     this.processTables(tables);
     this.processRefs(refs);
